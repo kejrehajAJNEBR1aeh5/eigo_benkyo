@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>英語アウトプット練習アプリ</title>
+<style>
+  /* ==========================================
+     Reset & Base
+     ========================================== */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: #f5f6f8;
+    color: #222;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  body {
+    min-height: 100vh;
+    padding-bottom: 80px; /* タブバー分の余白 */
+  }
+
+  /* ==========================================
+     Layout
+     ========================================== */
+  .app-header {
+    background: #2c6cdf;
+    color: #fff;
+    padding: 14px 16px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 17px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ==========================================
+     Tab Bar (bottom)
+     ========================================== */
+  .tab-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid #ddd;
+    display: flex;
+    z-index: 20;
+    box-shadow: 0 -2px 6px rgba(0,0,0,0.04);
+  }
+  .tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 4px;
+    font-size: 12px;
+    color: #666;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .tab-btn .icon { font-size: 20px; line-height: 1; }
+  .tab-btn.active { color: #2c6cdf; font-weight: 700; }
+
+  /* ==========================================
+     Cards & Sections
+     ========================================== */
+  .card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    color: #2c6cdf;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px dashed #eee;
+    font-size: 14px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .label { color: #555; }
+  .stat-row .value { font-weight: 700; color: #222; }
+
+  .notice {
+    background: #fff8e1;
+    border-left: 4px solid #f0a500;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #6a4f00;
+    margin-bottom: 14px;
+  }
+
+  /* ==========================================
+     Buttons
+     ========================================== */
+  .btn {
+    display: inline-block;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #e0e3ea;
+    color: #222;
+    text-align: center;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn-primary { background: #2c6cdf; color: #fff; }
+  .btn-success { background: #2aa84b; color: #fff; }
+  .btn-warn    { background: #f0a500; color: #fff; }
+  .btn-danger  { background: #d9484f; color: #fff; }
+  .btn-block { display: block; width: 100%; }
+  .btn + .btn { margin-top: 8px; }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-row .btn { flex: 1 1 30%; min-width: 80px; }
+
+  /* ==========================================
+     Form
+     ========================================== */
+  label {
+    display: block;
+    font-size: 13px;
+    color: #444;
+    margin: 12px 0 4px;
+    font-weight: 700;
+  }
+  input[type=text],
+  input[type=number],
+  textarea,
+  select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px; /* iOS拡大防止 */
+    background: #fff;
+    font-family: inherit;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.5;
+  }
+  textarea.answer-input { min-height: 120px; }
+  textarea.json-area { min-height: 180px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+
+  /* ==========================================
+     Practice Screen
+     ========================================== */
+  .progress {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 8px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .badge {
+    background: #eef3fc;
+    color: #2c6cdf;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .badge.level   { background: #f0e8ff; color: #6a3acb; }
+  .badge.weak    { background: #fce4e4; color: #c0392b; }
+  .badge.tag     { background: #ecf6ee; color: #2aa84b; }
+  .prompt-ja {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 8px 0;
+  }
+  .situation {
+    font-size: 14px;
+    color: #555;
+    background: #f5f7fa;
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .answer-block {
+    background: #eef7ff;
+    border: 1px solid #cfe3fa;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .answer-block .label-en {
+    font-size: 12px;
+    color: #2c6cdf;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .answer-en {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1c3f7a;
+  }
+  .acceptable {
+    font-size: 14px;
+    color: #444;
+    margin-top: 6px;
+  }
+  .timer {
+    font-variant-numeric: tabular-nums;
+    color: #2c6cdf;
+    font-weight: 700;
+  }
+
+  .rating-row .btn {
+    font-size: 14px;
+    padding: 14px 8px;
+  }
+
+  /* ==========================================
+     Material Preview
+     ========================================== */
+  .preview-list {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #eee;
+    border-radius: 6px;
+    padding: 6px;
+    background: #fafbfd;
+  }
+  .preview-item {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+  }
+  .preview-item:last-child { border-bottom: none; }
+  .preview-item .pid { color: #2c6cdf; font-weight: 700; }
+
+  .error-box {
+    background: #fdecea;
+    border-left: 4px solid #d9484f;
+    padding: 10px 12px;
+    border-radius: 6px;
+    color: #872422;
+    font-size: 13px;
+    margin: 10px 0;
+    white-space: pre-wrap;
+  }
+  .success-box {
+    background: #e8f5e9;
+    border-left: 4px solid #2aa84b;
+    padding: 10px 12px;
+    border-radius: 6px;
+    color: #205c2a;
+    font-size: 13px;
+    margin: 10px 0;
+  }
+
+  /* ==========================================
+     Hidden util
+     ========================================== */
+  .hidden { display: none !important; }
+  .small { font-size: 12px; color: #777; }
+
+  /* ==========================================
+     Mobile tweak
+     ========================================== */
+  @media (max-width: 480px) {
+    main { padding: 12px; }
+    .card { padding: 14px; }
+    .prompt-ja { font-size: 17px; }
+    .tab-btn { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">英語アウトプット練習</header>
+
+<main>
+
+  <!-- ==========================================
+       5-1. ホーム画面
+       ========================================== -->
+  <section id="screen-home" class="screen active">
+    <div class="notice">
+      ブラウザ内保存は消える可能性があります。定期的に「ログ出力」画面からログJSONをバックアップしてください。
+    </div>
+
+    <div class="card">
+      <h2>今日の練習</h2>
+      <button id="btn-start-session" class="btn btn-primary btn-block">今日の練習を開始</button>
+      <p class="small" style="margin-top:10px;">設定の出題数に従って、新規・復習・即答問題を組み合わせて出題します。</p>
+    </div>
+
+    <div class="card">
+      <h2>状況</h2>
+      <div class="stat-row"><span class="label">教材数</span><span class="value" id="home-item-count">0</span></div>
+      <div class="stat-row"><span class="label">学習ログ数</span><span class="value" id="home-log-count">0</span></div>
+      <div class="stat-row"><span class="label">前回学習日</span><span class="value" id="home-last-date">-</span></div>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       5-2. 練習画面
+       ========================================== -->
+  <section id="screen-practice" class="screen">
+    <div id="practice-empty" class="card hidden">
+      <h2>練習を開始してください</h2>
+      <p class="small">ホーム画面の「今日の練習を開始」を押すと出題されます。</p>
+      <button class="btn btn-primary btn-block" onclick="switchTab('home')">ホームへ</button>
+    </div>
+
+    <div id="practice-active">
+      <div class="progress">
+        <span>問題 <span id="p-current">1</span> / <span id="p-total">1</span></span>
+        <span>経過: <span class="timer" id="p-timer">0</span> 秒</span>
+      </div>
+
+      <div class="card">
+        <div class="meta-row">
+          <span class="badge" id="p-category">-</span>
+          <span class="badge level" id="p-level">-</span>
+          <span class="badge weak" id="p-weakness">-</span>
+        </div>
+        <div class="prompt-ja" id="p-prompt-ja">-</div>
+        <div class="situation" id="p-situation">-</div>
+        <div class="meta-row" id="p-tags"></div>
+
+        <label for="p-answer">あなたの英語回答</label>
+        <textarea id="p-answer" class="answer-input" placeholder="ここに英語で回答してください..."></textarea>
+
+        <button id="btn-answer-done" class="btn btn-success btn-block" style="margin-top:10px;">回答完了（時間記録）</button>
+
+        <div id="p-after" class="hidden">
+          <div class="answer-block">
+            <div class="label-en">模範解答</div>
+            <div class="answer-en" id="p-answer-en">-</div>
+            <div class="acceptable" id="p-acceptable"></div>
+          </div>
+
+          <div class="stat-row" style="margin-top:10px;">
+            <span class="label">回答時間</span>
+            <span class="value"><span id="p-time">0</span> 秒</span>
+          </div>
+
+          <label>自己採点</label>
+          <div class="btn-row rating-row">
+            <button class="btn btn-success" data-rating="correct">できた</button>
+            <button class="btn btn-warn" data-rating="partial">微妙</button>
+            <button class="btn btn-danger" data-rating="wrong">間違い</button>
+          </div>
+          <div class="small" id="p-rating-status" style="margin-top:6px;"></div>
+
+          <label for="p-mistake">間違いタイプ（任意）</label>
+          <select id="p-mistake">
+            <option value="">選択しない</option>
+            <option value="vocab">語彙が出てこなかった</option>
+            <option value="grammar">文法ミス</option>
+            <option value="speed">時間がかかりすぎた</option>
+            <option value="phrase">フレーズが思いつかなかった</option>
+            <option value="confidence">自信がなかった</option>
+            <option value="other">その他</option>
+          </select>
+
+          <label for="p-memo">メモ（任意）</label>
+          <textarea id="p-memo" placeholder="気づき、覚えたい表現など"></textarea>
+
+          <div class="btn-row" style="margin-top:12px;">
+            <button id="btn-next" class="btn btn-primary">次の問題へ</button>
+            <button id="btn-end" class="btn btn-danger">セッション終了</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       5-3. 教材管理画面
+       ========================================== -->
+  <section id="screen-materials" class="screen">
+    <div class="card">
+      <h2>教材JSONを読み込む</h2>
+      <label for="m-json">教材JSONを貼り付け</label>
+      <textarea id="m-json" class="json-area" placeholder='{"version":"1.0","items":[ ... ]}'></textarea>
+      <button id="btn-load-text" class="btn btn-primary btn-block" style="margin-top:8px;">貼り付けた教材JSONを読み込む</button>
+
+      <label for="m-file" style="margin-top:14px;">JSONファイルから読み込む</label>
+      <input type="file" id="m-file" accept=".json,application/json" />
+
+      <div id="m-message"></div>
+    </div>
+
+    <div class="card">
+      <h2>現在の教材</h2>
+      <div class="stat-row"><span class="label">教材件数</span><span class="value" id="m-count">0</span></div>
+      <button id="btn-reset-sample" class="btn btn-warn btn-block" style="margin-top:8px;">サンプル教材に戻す</button>
+
+      <label style="margin-top:12px;">プレビュー</label>
+      <div class="preview-list" id="m-preview"></div>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       5-4. ログ出力画面
+       ========================================== -->
+  <section id="screen-logs" class="screen">
+    <div class="card">
+      <h2>学習ログJSON</h2>
+      <textarea id="l-json" class="json-area" readonly></textarea>
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btn-copy-log" class="btn btn-primary">ログJSONをコピー</button>
+        <button id="btn-download-log" class="btn btn-primary">ダウンロード</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ChatGPT貼り付け用 要約</h2>
+      <textarea id="l-summary" class="json-area" readonly></textarea>
+      <button id="btn-copy-summary" class="btn btn-primary btn-block" style="margin-top:8px;">要約をコピー</button>
+    </div>
+
+    <div class="card">
+      <h2>ログ削除</h2>
+      <p class="small">学習ログをすべて削除します。削除前にバックアップ推奨。</p>
+      <button id="btn-delete-log" class="btn btn-danger btn-block">ログを削除</button>
+    </div>
+  </section>
+
+  <!-- ==========================================
+       5-5. 設定画面
+       ========================================== -->
+  <section id="screen-settings" class="screen">
+    <div class="card">
+      <h2>1日の出題数</h2>
+      <label for="s-new">1日の新規問題数</label>
+      <input type="number" id="s-new" min="0" />
+      <label for="s-review">1日の復習問題数</label>
+      <input type="number" id="s-review" min="0" />
+      <label for="s-quick">1日の即答問題数</label>
+      <input type="number" id="s-quick" min="0" />
+      <label for="s-slow">回答時間が長いと判定する秒数</label>
+      <input type="number" id="s-slow" min="1" />
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button id="btn-save-settings" class="btn btn-primary">設定を保存</button>
+        <button id="btn-reset-settings" class="btn btn-warn">リセット</button>
+      </div>
+      <div id="s-message"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==========================================
+     Tab Bar (bottom navigation)
+     ========================================== -->
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="home"><span class="icon">🏠</span>ホーム</button>
+  <button class="tab-btn" data-tab="practice"><span class="icon">📝</span>練習</button>
+  <button class="tab-btn" data-tab="materials"><span class="icon">📚</span>教材</button>
+  <button class="tab-btn" data-tab="logs"><span class="icon">📤</span>ログ</button>
+  <button class="tab-btn" data-tab="settings"><span class="icon">⚙️</span>設定</button>
+</nav>
+
+<script>
+/* =====================================================================
+ * 英語アウトプット練習アプリ MVP
+ *
+ * 構成（将来分割しやすいようにブロックごとにまとめています）:
+ *   - constants / sample data
+ *   - storage utility (localStorage wrapper)
+ *   - state
+ *   - tab navigation
+ *   - settings
+ *   - materials (load / validate / preview)
+ *   - session builder (今日の練習)
+ *   - practice flow (出題・採点・ログ保存)
+ *   - log export (json / summary / download / delete)
+ *   - boot (初期化)
+ * ===================================================================== */
+
+/* =========================
+ * Constants
+ * ========================= */
+const STORAGE_KEYS = {
+  materials: 'eapp_materials',
+  logs:      'eapp_logs',
+  settings:  'eapp_settings',
+};
+
+const DEFAULT_SETTINGS = {
+  newPerDay:    10,
+  reviewPerDay: 10,
+  quickPerDay:  5,
+  slowSec:      15,
+};
+
+const CATEGORY_JA = {
+  word:                '単語',
+  phrase:              'フレーズ',
+  game_chat:           'ゲームチャット',
+  instant_composition: '瞬間英作文',
+  quick_response:      '即答問題',
+};
+
+/* =========================
+ * Sample Materials
+ * ========================= */
+const SAMPLE_MATERIALS = {
+  version: "1.0",
+  created_at: "2026-05-02",
+  items: [
+    {
+      item_id: "item_001",
+      category: "game_chat",
+      level: "beginner",
+      prompt_ja: "「今行く！」と英語で言ってください。",
+      situation: "オンラインゲーム中、味方のところへ向かう場面",
+      answer_en: "I'm coming!",
+      acceptable_answers: ["I'm on my way!", "Coming!"],
+      tags: ["game", "short_response", "movement"],
+      weakness_type: "quick_output",
+      priority: 5,
+      notes: "短く即答できる表現。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    },
+    {
+      item_id: "item_002",
+      category: "game_chat",
+      level: "beginner",
+      prompt_ja: "「ナイス！」と褒めてください。",
+      situation: "味方が好プレーをしたとき",
+      answer_en: "Nice!",
+      acceptable_answers: ["Good job!", "Well played!", "Nice play!"],
+      tags: ["game", "praise"],
+      weakness_type: "quick_output",
+      priority: 5,
+      notes: "テンポよく褒める短い表現。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    },
+    {
+      item_id: "item_003",
+      category: "phrase",
+      level: "beginner",
+      prompt_ja: "「ちょっと待って」と伝えてください。",
+      situation: "通話中、少しの間離れたいとき",
+      answer_en: "Hold on a second.",
+      acceptable_answers: ["Wait a moment.", "Just a sec.", "Give me a second."],
+      tags: ["daily", "polite"],
+      weakness_type: "phrase_recall",
+      priority: 4,
+      notes: "日常会話の定番。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    },
+    {
+      item_id: "item_004",
+      category: "instant_composition",
+      level: "beginner",
+      prompt_ja: "「私は昨日その本を読みました」を英語にしてください。",
+      situation: "瞬間英作文（過去形の練習）",
+      answer_en: "I read the book yesterday.",
+      acceptable_answers: ["I read that book yesterday."],
+      tags: ["grammar", "past_tense"],
+      weakness_type: "grammar_past",
+      priority: 4,
+      notes: "read の過去形の発音は /red/。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    },
+    {
+      item_id: "item_005",
+      category: "instant_composition",
+      level: "intermediate",
+      prompt_ja: "「もし時間があれば、一緒に行きます」を英語にしてください。",
+      situation: "瞬間英作文（仮定法の入り口）",
+      answer_en: "If I have time, I'll go with you.",
+      acceptable_answers: ["If I have time, I will join you."],
+      tags: ["grammar", "conditional"],
+      weakness_type: "grammar_conditional",
+      priority: 3,
+      notes: "現実的な条件文は If + 現在 / will 〜。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    },
+    {
+      item_id: "item_006",
+      category: "quick_response",
+      level: "beginner",
+      prompt_ja: "「How are you?」に1秒以内で返してください。",
+      situation: "挨拶への即答",
+      answer_en: "I'm good, thanks. How about you?",
+      acceptable_answers: ["Good, thanks!", "Doing well, you?"],
+      tags: ["daily", "greeting"],
+      weakness_type: "quick_output",
+      priority: 5,
+      notes: "考え込まずに反射で出す。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    },
+    {
+      item_id: "item_007",
+      category: "word",
+      level: "beginner",
+      prompt_ja: "「援護」を英語1語で言ってください。",
+      situation: "ゲーム中、仲間に支援を求める",
+      answer_en: "Backup",
+      acceptable_answers: ["Support", "Cover"],
+      tags: ["game", "vocab"],
+      weakness_type: "vocab",
+      priority: 4,
+      notes: "I need backup! のように使える。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    },
+    {
+      item_id: "item_008",
+      category: "phrase",
+      level: "intermediate",
+      prompt_ja: "「気にしないで」と伝えてください。",
+      situation: "相手が謝ってきたとき",
+      answer_en: "Don't worry about it.",
+      acceptable_answers: ["No worries.", "It's fine.", "Never mind."],
+      tags: ["daily", "reassurance"],
+      weakness_type: "phrase_recall",
+      priority: 4,
+      notes: "カジュアルにもフォーマルにも使える。",
+      created_at: "2026-05-02",
+      updated_at: "2026-05-02"
+    }
+  ]
+};
+
+const REQUIRED_ITEM_FIELDS = [
+  'item_id', 'category', 'level',
+  'prompt_ja', 'answer_en'
+];
+
+/* =========================
+ * Storage Utility
+ * ========================= */
+const Storage = {
+  get(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v === null) return fallback;
+      return JSON.parse(v);
+    } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  },
+  remove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+};
+
+/* =========================
+ * State (in-memory)
+ * ========================= */
+const state = {
+  materials: null,           // { version, items: [...] }
+  logs:      [],             // 学習ログ配列
+  settings:  null,
+  session: {
+    queue:     [],           // 今日の出題キュー
+    index:     0,
+    current:   null,         // 現在の問題
+    shownAt:   null,
+    answeredAt:null,
+    rating:    null,         // 'correct' | 'partial' | 'wrong'
+    timerId:   null,
+    answered:  false,
+  }
+};
+
+/* =========================
+ * Tab Navigation
+ * ========================= */
+function switchTab(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const screen = document.getElementById('screen-' + name);
+  if (screen) screen.classList.add('active');
+  const btn = document.querySelector('.tab-btn[data-tab="' + name + '"]');
+  if (btn) btn.classList.add('active');
+
+  // 画面遷移時のリフレッシュ
+  if (name === 'home')      refreshHome();
+  if (name === 'materials') refreshMaterialsView();
+  if (name === 'logs')      refreshLogsView();
+  if (name === 'practice')  refreshPracticeView();
+  if (name === 'settings')  refreshSettingsView();
+  window.scrollTo(0, 0);
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+/* =========================
+ * Settings
+ * ========================= */
+function loadSettings() {
+  state.settings = Object.assign({}, DEFAULT_SETTINGS, Storage.get(STORAGE_KEYS.settings, {}));
+}
+function saveSettings() {
+  Storage.set(STORAGE_KEYS.settings, state.settings);
+}
+function refreshSettingsView() {
+  document.getElementById('s-new').value    = state.settings.newPerDay;
+  document.getElementById('s-review').value = state.settings.reviewPerDay;
+  document.getElementById('s-quick').value  = state.settings.quickPerDay;
+  document.getElementById('s-slow').value   = state.settings.slowSec;
+  document.getElementById('s-message').innerHTML = '';
+}
+document.getElementById('btn-save-settings').addEventListener('click', () => {
+  const n = parseInt(document.getElementById('s-new').value, 10);
+  const r = parseInt(document.getElementById('s-review').value, 10);
+  const q = parseInt(document.getElementById('s-quick').value, 10);
+  const s = parseInt(document.getElementById('s-slow').value, 10);
+  if (isNaN(n) || isNaN(r) || isNaN(q) || isNaN(s)) {
+    document.getElementById('s-message').innerHTML = '<div class="error-box">数値を正しく入力してください。</div>';
+    return;
+  }
+  state.settings = { newPerDay: n, reviewPerDay: r, quickPerDay: q, slowSec: s };
+  saveSettings();
+  document.getElementById('s-message').innerHTML = '<div class="success-box">設定を保存しました。</div>';
+});
+document.getElementById('btn-reset-settings').addEventListener('click', () => {
+  state.settings = Object.assign({}, DEFAULT_SETTINGS);
+  saveSettings();
+  refreshSettingsView();
+  document.getElementById('s-message').innerHTML = '<div class="success-box">初期設定に戻しました。</div>';
+});
+
+/* =========================
+ * Materials
+ * ========================= */
+function loadMaterials() {
+  const m = Storage.get(STORAGE_KEYS.materials, null);
+  state.materials = m && m.items && m.items.length ? m : SAMPLE_MATERIALS;
+}
+function saveMaterials() {
+  Storage.set(STORAGE_KEYS.materials, state.materials);
+}
+function validateMaterials(data) {
+  const errors = [];
+  if (!data || typeof data !== 'object') {
+    errors.push('JSONがオブジェクト形式ではありません。');
+    return errors;
+  }
+  if (!Array.isArray(data.items)) {
+    errors.push('items 配列が見つかりません。');
+    return errors;
+  }
+  if (data.items.length === 0) {
+    errors.push('items が0件です。');
+    return errors;
+  }
+  data.items.forEach((it, i) => {
+    const id = it.item_id || ('(index ' + i + ')');
+    REQUIRED_ITEM_FIELDS.forEach(f => {
+      if (it[f] === undefined || it[f] === null || it[f] === '') {
+        errors.push(id + ' に必須項目 ' + f + ' がありません。');
+      }
+    });
+  });
+  return errors;
+}
+function setMaterialsFromText(text) {
+  const msgEl = document.getElementById('m-message');
+  msgEl.innerHTML = '';
+  let data;
+  try { data = JSON.parse(text); }
+  catch (e) {
+    msgEl.innerHTML = '<div class="error-box">JSON形式が不正です: ' + escapeHtml(e.message) + '</div>';
+    return false;
+  }
+  const errors = validateMaterials(data);
+  if (errors.length > 0) {
+    msgEl.innerHTML = '<div class="error-box">読み込みに失敗しました:\n- ' + errors.map(escapeHtml).join('\n- ') + '</div>';
+    return false;
+  }
+  state.materials = data;
+  saveMaterials();
+  msgEl.innerHTML = '<div class="success-box">' + data.items.length + ' 件の教材を読み込みました。</div>';
+  refreshMaterialsView();
+  refreshHome();
+  return true;
+}
+function refreshMaterialsView() {
+  document.getElementById('m-count').textContent = state.materials ? state.materials.items.length : 0;
+  const list = document.getElementById('m-preview');
+  list.innerHTML = '';
+  if (!state.materials || !state.materials.items.length) {
+    list.innerHTML = '<div class="preview-item small">教材がありません。</div>';
+    return;
+  }
+  state.materials.items.slice(0, 30).forEach(it => {
+    const div = document.createElement('div');
+    div.className = 'preview-item';
+    div.innerHTML =
+      '<span class="pid">' + escapeHtml(it.item_id) + '</span> '
+      + '[' + escapeHtml(CATEGORY_JA[it.category] || it.category) + ' / '
+      + escapeHtml(it.level || '-') + ']<br>'
+      + escapeHtml(it.prompt_ja || '') + '<br>'
+      + '<span class="small">→ ' + escapeHtml(it.answer_en || '') + '</span>';
+    list.appendChild(div);
+  });
+  if (state.materials.items.length > 30) {
+    const more = document.createElement('div');
+    more.className = 'preview-item small';
+    more.textContent = '他 ' + (state.materials.items.length - 30) + ' 件...';
+    list.appendChild(more);
+  }
+}
+document.getElementById('btn-load-text').addEventListener('click', () => {
+  const text = document.getElementById('m-json').value.trim();
+  if (!text) {
+    document.getElementById('m-message').innerHTML = '<div class="error-box">JSONを貼り付けてください。</div>';
+    return;
+  }
+  setMaterialsFromText(text);
+});
+document.getElementById('m-file').addEventListener('change', (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('m-json').value = e.target.result;
+    setMaterialsFromText(e.target.result);
+  };
+  reader.onerror = () => {
+    document.getElementById('m-message').innerHTML = '<div class="error-box">ファイル読み込みに失敗しました。</div>';
+  };
+  reader.readAsText(file);
+});
+document.getElementById('btn-reset-sample').addEventListener('click', () => {
+  if (!confirm('サンプル教材に戻します。よろしいですか？')) return;
+  state.materials = JSON.parse(JSON.stringify(SAMPLE_MATERIALS));
+  saveMaterials();
+  refreshMaterialsView();
+  refreshHome();
+  document.getElementById('m-message').innerHTML = '<div class="success-box">サンプル教材に戻しました。</div>';
+});
+
+/* =========================
+ * Logs (storage)
+ * ========================= */
+function loadLogs() {
+  state.logs = Storage.get(STORAGE_KEYS.logs, []);
+  if (!Array.isArray(state.logs)) state.logs = [];
+}
+function saveLogs() {
+  Storage.set(STORAGE_KEYS.logs, state.logs);
+}
+
+/* =========================
+ * Session Builder
+ *
+ * 出題ロジック（シンプル版）:
+ *   - 即答問題: category === 'quick_response'
+ *   - 復習問題: 過去ログで間違い/微妙だったitem_idのうち、まだ未マスター扱いのもの
+ *   - 新規問題: 過去ログにまだ登場していないitem_id
+ *   - 不足分は priority の高いものから埋める
+ * ========================= */
+function buildSession() {
+  const items = state.materials.items;
+  const logs  = state.logs;
+  const s     = state.settings;
+
+  const seenIds       = new Set(logs.map(l => l.item_id));
+  const ratingMap     = {}; // item_id -> 最新のrating
+  logs.forEach(l => { ratingMap[l.item_id] = l.self_rating; });
+  const reviewIds     = new Set(
+    Object.keys(ratingMap).filter(id => ratingMap[id] === 'wrong' || ratingMap[id] === 'partial')
+  );
+
+  const byPriority = (a, b) => (b.priority || 0) - (a.priority || 0);
+
+  const quickPool  = items.filter(it => it.category === 'quick_response').sort(byPriority);
+  const reviewPool = items.filter(it => reviewIds.has(it.item_id)).sort(byPriority);
+  const newPool    = items.filter(it => !seenIds.has(it.item_id)).sort(byPriority);
+
+  const queue = [];
+  const used = new Set();
+  function pick(pool, n) {
+    for (const it of pool) {
+      if (queue.length >= 999) break;
+      if (used.has(it.item_id)) continue;
+      queue.push(it);
+      used.add(it.item_id);
+      if (queue.filter(q => true).length && --n <= 0) return;
+    }
+  }
+  // pickの実装ミスを防ぐためにシンプル版で再実装
+  function pickSimple(pool, n) {
+    let count = 0;
+    for (const it of pool) {
+      if (count >= n) break;
+      if (used.has(it.item_id)) continue;
+      queue.push(it);
+      used.add(it.item_id);
+      count++;
+    }
+  }
+  pickSimple(quickPool,  s.quickPerDay);
+  pickSimple(reviewPool, s.reviewPerDay);
+  pickSimple(newPool,    s.newPerDay);
+
+  // 不足してたら優先度順で全教材から埋める
+  if (queue.length === 0) {
+    const all = [...items].sort(byPriority);
+    pickSimple(all, Math.min(items.length, (s.newPerDay + s.reviewPerDay + s.quickPerDay) || 5));
+  }
+
+  // シャッフル（軽め）
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [queue[i], queue[j]] = [queue[j], queue[i]];
+  }
+
+  return queue;
+}
+
+/* =========================
+ * Practice Flow
+ * ========================= */
+function startSession() {
+  if (!state.materials || state.materials.items.length === 0) {
+    alert('教材がありません。「教材」タブから教材を読み込んでください。');
+    return;
+  }
+  const queue = buildSession();
+  if (queue.length === 0) {
+    alert('出題できる教材がありません。設定の出題数や教材を確認してください。');
+    return;
+  }
+  state.session.queue = queue;
+  state.session.index = 0;
+  switchTab('practice');
+  showCurrentQuestion();
+}
+function refreshPracticeView() {
+  const hasSession = state.session.queue.length > 0;
+  document.getElementById('practice-active').classList.toggle('hidden', !hasSession);
+  document.getElementById('practice-empty').classList.toggle('hidden', hasSession);
+}
+function showCurrentQuestion() {
+  refreshPracticeView();
+  const q = state.session.queue[state.session.index];
+  if (!q) { endSession(); return; }
+  state.session.current    = q;
+  state.session.shownAt    = new Date();
+  state.session.answeredAt = null;
+  state.session.rating     = null;
+  state.session.answered   = false;
+
+  document.getElementById('p-current').textContent = state.session.index + 1;
+  document.getElementById('p-total').textContent   = state.session.queue.length;
+  document.getElementById('p-category').textContent = CATEGORY_JA[q.category] || q.category || '-';
+  document.getElementById('p-level').textContent    = q.level || '-';
+  document.getElementById('p-weakness').textContent = q.weakness_type || '-';
+  document.getElementById('p-prompt-ja').textContent = q.prompt_ja || '';
+  document.getElementById('p-situation').textContent = q.situation || '';
+
+  const tagsEl = document.getElementById('p-tags');
+  tagsEl.innerHTML = '';
+  (q.tags || []).forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'badge tag';
+    span.textContent = '#' + t;
+    tagsEl.appendChild(span);
+  });
+
+  document.getElementById('p-answer').value = '';
+  document.getElementById('p-memo').value = '';
+  document.getElementById('p-mistake').value = '';
+  document.getElementById('p-rating-status').textContent = '';
+  document.getElementById('p-after').classList.add('hidden');
+  document.getElementById('btn-answer-done').classList.remove('hidden');
+
+  startTimer();
+}
+function startTimer() {
+  stopTimer();
+  const tEl = document.getElementById('p-timer');
+  tEl.textContent = '0';
+  state.session.timerId = setInterval(() => {
+    const sec = Math.floor((Date.now() - state.session.shownAt.getTime()) / 1000);
+    tEl.textContent = sec;
+  }, 250);
+}
+function stopTimer() {
+  if (state.session.timerId) { clearInterval(state.session.timerId); state.session.timerId = null; }
+}
+function answerDone() {
+  if (state.session.answered) return;
+  state.session.answeredAt = new Date();
+  state.session.answered = true;
+  stopTimer();
+  const sec = Math.round((state.session.answeredAt - state.session.shownAt) / 1000);
+  document.getElementById('p-time').textContent = sec;
+
+  const q = state.session.current;
+  document.getElementById('p-answer-en').textContent = q.answer_en || '';
+  const acc = (q.acceptable_answers || []).filter(Boolean);
+  document.getElementById('p-acceptable').innerHTML =
+    acc.length ? '許容例: ' + acc.map(a => '<b>' + escapeHtml(a) + '</b>').join(' / ') : '';
+  document.getElementById('p-after').classList.remove('hidden');
+  document.getElementById('btn-answer-done').classList.add('hidden');
+}
+document.getElementById('btn-answer-done').addEventListener('click', answerDone);
+
+document.querySelectorAll('.rating-row .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.session.rating = btn.dataset.rating;
+    const labelMap = { correct: 'できた', partial: '微妙', wrong: '間違い' };
+    document.getElementById('p-rating-status').textContent = '採点: ' + labelMap[state.session.rating];
+  });
+});
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  if (!state.session.rating) {
+    if (!confirm('自己採点が選択されていません。記録せずに次へ進みますか？')) return;
+  }
+  saveCurrentLog();
+  state.session.index += 1;
+  if (state.session.index >= state.session.queue.length) {
+    alert('今日の練習を完了しました。お疲れさまでした！');
+    endSession();
+  } else {
+    showCurrentQuestion();
+  }
+});
+document.getElementById('btn-end').addEventListener('click', () => {
+  if (!confirm('セッションを終了します。現在の問題が回答済みなら保存されます。よろしいですか？')) return;
+  if (state.session.answered && state.session.rating) saveCurrentLog();
+  endSession();
+});
+
+function saveCurrentLog() {
+  const q = state.session.current;
+  if (!q) return;
+  const shownAt    = state.session.shownAt;
+  const answeredAt = state.session.answeredAt || new Date();
+  const responseSec = Math.max(0, Math.round((answeredAt - shownAt) / 1000));
+  const userAnswer  = document.getElementById('p-answer').value.trim();
+  const rating      = state.session.rating || null;
+  const mistake     = document.getElementById('p-mistake').value || '';
+  const memo        = document.getElementById('p-memo').value.trim();
+
+  const log = {
+    log_id:           'log_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+    item_id:          q.item_id,
+    category:         q.category,
+    level:            q.level,
+    weakness_type:    q.weakness_type || '',
+    prompt_ja:        q.prompt_ja,
+    answer_en:        q.answer_en,
+    user_answer:      userAnswer,
+    self_rating:      rating,
+    mistake_type:     mistake,
+    memo:             memo,
+    shown_at:         shownAt.toISOString(),
+    answered_at:      answeredAt.toISOString(),
+    response_time_sec: responseSec,
+    is_slow:          responseSec >= state.settings.slowSec
+  };
+  state.logs.push(log);
+  saveLogs();
+}
+
+function endSession() {
+  stopTimer();
+  state.session.queue   = [];
+  state.session.index   = 0;
+  state.session.current = null;
+  refreshPracticeView();
+  refreshHome();
+  switchTab('home');
+}
+
+document.getElementById('btn-start-session').addEventListener('click', startSession);
+
+/* =========================
+ * Home Refresh
+ * ========================= */
+function refreshHome() {
+  document.getElementById('home-item-count').textContent = state.materials ? state.materials.items.length : 0;
+  document.getElementById('home-log-count').textContent = state.logs.length;
+  if (state.logs.length > 0) {
+    const last = state.logs[state.logs.length - 1];
+    const d = new Date(last.answered_at || last.shown_at);
+    document.getElementById('home-last-date').textContent = formatDate(d);
+  } else {
+    document.getElementById('home-last-date').textContent = '-';
+  }
+}
+
+/* =========================
+ * Log Export
+ * ========================= */
+function refreshLogsView() {
+  const data = {
+    version:    "1.0",
+    exported_at: new Date().toISOString(),
+    log_count:  state.logs.length,
+    logs:       state.logs
+  };
+  document.getElementById('l-json').value = JSON.stringify(data, null, 2);
+  document.getElementById('l-summary').value = buildSummaryText();
+}
+function buildSummaryText() {
+  if (state.logs.length === 0) return '（学習ログがまだありません）';
+  const logs = state.logs;
+  const dates = logs.map(l => new Date(l.shown_at).getTime());
+  const minD = formatDate(new Date(Math.min(...dates)));
+  const maxD = formatDate(new Date(Math.max(...dates)));
+
+  const byCategory = {};
+  const byRating = { correct: 0, partial: 0, wrong: 0, unknown: 0 };
+  const byMistake = {};
+  let timeSum = 0, timeCount = 0;
+  const itemBad = {};
+  const memoLines = [];
+
+  logs.forEach(l => {
+    byCategory[l.category] = (byCategory[l.category] || 0) + 1;
+    const r = l.self_rating || 'unknown';
+    byRating[r] = (byRating[r] || 0) + 1;
+    if (typeof l.response_time_sec === 'number') {
+      timeSum += l.response_time_sec; timeCount++;
+    }
+    if (l.self_rating === 'wrong' || l.self_rating === 'partial') {
+      itemBad[l.item_id] = (itemBad[l.item_id] || 0) + 1;
+    }
+    if (l.mistake_type) {
+      byMistake[l.mistake_type] = (byMistake[l.mistake_type] || 0) + 1;
+    }
+    if (l.memo) memoLines.push('- [' + l.item_id + '] ' + l.memo);
+  });
+
+  const avgTime = timeCount ? (timeSum / timeCount).toFixed(1) : '0';
+
+  const catLines = Object.entries(byCategory)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([k,v]) => '- ' + (CATEGORY_JA[k]||k) + ': ' + v);
+
+  const ratingLines = [
+    '- できた: ' + (byRating.correct||0),
+    '- 微妙: '   + (byRating.partial||0),
+    '- 間違い: ' + (byRating.wrong||0),
+    '- 未採点: ' + (byRating.unknown||0)
+  ];
+
+  const badItems = Object.entries(itemBad)
+    .sort((a,b)=>b[1]-a[1]).slice(0, 10)
+    .map(([id,c]) => '- ' + id + ': ' + c + '回');
+
+  const mistakeLines = Object.entries(byMistake)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([k,v]) => '- ' + k + ': ' + v);
+
+  const lines = [];
+  lines.push('# 英語アウトプット学習ログ要約');
+  lines.push('期間: ' + minD + ' 〜 ' + maxD);
+  lines.push('総回答数: ' + logs.length);
+  lines.push('平均回答時間: ' + avgTime + ' 秒');
+  lines.push('');
+  lines.push('## カテゴリ別件数');
+  lines.push(catLines.length ? catLines.join('\n') : '- なし');
+  lines.push('');
+  lines.push('## 自己採点別件数');
+  lines.push(ratingLines.join('\n'));
+  lines.push('');
+  lines.push('## 間違い・微妙が多い item_id (上位10件)');
+  lines.push(badItems.length ? badItems.join('\n') : '- なし');
+  lines.push('');
+  lines.push('## 間違いタイプ別件数');
+  lines.push(mistakeLines.length ? mistakeLines.join('\n') : '- なし');
+  lines.push('');
+  lines.push('## メモ一覧');
+  lines.push(memoLines.length ? memoLines.join('\n') : '- なし');
+  return lines.join('\n');
+}
+
+document.getElementById('btn-copy-log').addEventListener('click', () => {
+  copyToClipboard(document.getElementById('l-json').value, 'ログJSONをコピーしました。');
+});
+document.getElementById('btn-copy-summary').addEventListener('click', () => {
+  copyToClipboard(document.getElementById('l-summary').value, '要約をコピーしました。');
+});
+document.getElementById('btn-download-log').addEventListener('click', () => {
+  const text = document.getElementById('l-json').value;
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'english_logs_' + formatDate(new Date()).replace(/-/g,'') + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+document.getElementById('btn-delete-log').addEventListener('click', () => {
+  if (!confirm('学習ログをすべて削除します。元に戻せません。よろしいですか？')) return;
+  if (!confirm('本当に削除しますか？（最終確認）')) return;
+  state.logs = [];
+  saveLogs();
+  refreshLogsView();
+  refreshHome();
+  alert('学習ログを削除しました。');
+});
+
+/* =========================
+ * Helpers
+ * ========================= */
+function formatDate(d) {
+  if (!(d instanceof Date) || isNaN(d.getTime())) return '-';
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+function escapeHtml(s) {
+  if (s === undefined || s === null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function copyToClipboard(text, okMessage) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(
+      () => alert(okMessage || 'コピーしました。'),
+      () => fallbackCopy(text, okMessage)
+    );
+  } else {
+    fallbackCopy(text, okMessage);
+  }
+}
+function fallbackCopy(text, okMessage) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); alert(okMessage || 'コピーしました。'); }
+  catch(e) { alert('コピーに失敗しました。手動でコピーしてください。'); }
+  document.body.removeChild(ta);
+}
+
+/* =========================
+ * Boot
+ * ========================= */
+function boot() {
+  loadSettings();
+  loadMaterials();
+  loadLogs();
+  refreshHome();
+  refreshPracticeView();
+  refreshSettingsView();
+  refreshMaterialsView();
+}
+boot();
+</script>
+
+</body>
+</html>
