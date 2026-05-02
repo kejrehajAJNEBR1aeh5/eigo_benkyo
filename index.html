@@ -233,6 +233,24 @@
     color: #444;
     margin-top: 6px;
   }
+  .explanation {
+    font-size: 14px;
+    color: #333;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #fffbe6;
+    border-left: 4px solid #f0a500;
+    border-radius: 6px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+  .explanation .label-ex {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #b27800;
+    margin-bottom: 4px;
+  }
   .timer {
     font-variant-numeric: tabular-nums;
     color: #2c6cdf;
@@ -364,6 +382,10 @@
             <div class="label-en">模範解答</div>
             <div class="answer-en" id="p-answer-en">-</div>
             <div class="acceptable" id="p-acceptable"></div>
+            <div class="explanation hidden" id="p-explanation">
+              <span class="label-ex">解説</span>
+              <span id="p-explanation-text"></span>
+            </div>
           </div>
 
           <div class="stat-row" style="margin-top:10px;">
@@ -546,6 +568,7 @@ const SAMPLE_MATERIALS = {
       situation: "オンラインゲーム中、味方のところへ向かう場面",
       answer_en: "I'm coming!",
       acceptable_answers: ["I'm on my way!", "Coming!"],
+      explanation_ja: "進行形 I'm coming! は「(今まさに) 向かっている」感じが出ます。on my way は「向かう途中」のニュアンス。ゲーム中はテンポ重視で短く返すのが自然です。",
       tags: ["game", "short_response", "movement"],
       weakness_type: "quick_output",
       priority: 5,
@@ -591,6 +614,7 @@ const SAMPLE_MATERIALS = {
       situation: "瞬間英作文（過去形の練習）",
       answer_en: "I read the book yesterday.",
       acceptable_answers: ["I read that book yesterday."],
+      explanation_ja: "read は現在形と過去形が同じスペル。過去形のときは発音が /red/ になります。yesterday のような時間表現があれば過去形と判断できます。",
       tags: ["grammar", "past_tense"],
       weakness_type: "grammar_past",
       priority: 4,
@@ -1038,6 +1062,16 @@ function answerDone() {
   const acc = (q.acceptable_answers || []).filter(Boolean);
   document.getElementById('p-acceptable').innerHTML =
     acc.length ? '許容例: ' + acc.map(a => '<b>' + escapeHtml(a) + '</b>').join(' / ') : '';
+  const expEl     = document.getElementById('p-explanation');
+  const expTextEl = document.getElementById('p-explanation-text');
+  const expText   = (q.explanation_ja || '').trim();
+  if (expText) {
+    expTextEl.textContent = expText;
+    expEl.classList.remove('hidden');
+  } else {
+    expTextEl.textContent = '';
+    expEl.classList.add('hidden');
+  }
   document.getElementById('p-after').classList.remove('hidden');
   document.getElementById('btn-answer-done').classList.add('hidden');
 }
